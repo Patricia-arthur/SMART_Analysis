@@ -212,6 +212,8 @@ recurrence_km_fit_arm <- survfit2(
 )
 recurrence_km_fit_arm
 
+summary(recurrence_km_fit_arm)
+
 #----- estimated survival probability at Day 42
 summary(
   recurrence_km_fit_arm,
@@ -613,7 +615,8 @@ tbl1_arm_uncorrected <- survfit2(
 ) |>
   tbl_survfit(
     times       = 42,
-    label_header = "**PCR-uncorrected (95% CI)**"
+    label_header = "**PCR-uncorrected (95% CI)**",
+    label = list(treatment_arm ~ "Treatment arm")
   )
 
 #----pcr-corrected 
@@ -623,7 +626,8 @@ tbl2_arm_corrected <- survfit2(
 ) |> 
   tbl_survfit(
     times = 42,
-    label_header = "**PCR-corrected (95% CI)**"
+    label_header = "**PCR-corrected (95% CI)**",
+    label = list(treatment_arm ~ "Treatment arm")
   )
 
 tbl3_age_uncorrected <- survfit2(
@@ -632,7 +636,8 @@ tbl3_age_uncorrected <- survfit2(
 ) |>
   tbl_survfit(
     times       = 42,
-    label_header = "**PCR-uncorrected (95% CI)**"
+    label_header = "**PCR-uncorrected (95% CI)**",
+    label = list(age_group ~ "Age group")
   )
 
 #----pcr-corrected 
@@ -642,7 +647,8 @@ tbl4_age_corrected <- survfit2(
 ) |> 
   tbl_survfit(
     times = 42,
-    label_header = "**PCR-corrected (95% CI)**"
+    label_header = "**PCR-corrected (95% CI)**",
+    label = list(age_group ~ "Age group")
   )
 
 recurrence_by_arm <- tbl_merge(list(tbl1_arm_uncorrected, tbl2_arm_corrected ))
@@ -1000,7 +1006,8 @@ tbl5_arm_cens <- survfit2(
 ) |>
   tbl_survfit(
     times       = 42,
-    label_header = "**Indeterminate/Missing PCR as censored (95% CI)**"
+    label_header = "**Indeterminate/Missing PCR as censored (95% CI)**",
+    label = list(treatment_arm ~ "Treatment arm")
   )
 
 #----pcr-corrected 
@@ -1010,7 +1017,8 @@ tbl6_arm_recrud <- survfit2(
 ) |> 
   tbl_survfit(
     times = 42,
-    label_header = "**Indeterminate/Missing PCR as recrudescence (95% CI)**"
+    label_header = "**Indeterminate/Missing PCR as recrudescence (95% CI)**",
+    label = list(treatment_arm ~ "Treatment arm")
   )
 
 tbl7_age_cens <- survfit2(
@@ -1019,7 +1027,8 @@ tbl7_age_cens <- survfit2(
 ) |>
   tbl_survfit(
     times       = 42,
-    label_header = "**Indeterminate/Missing PCR as censored (95% CI)**"
+    label_header = "**Indeterminate/Missing PCR as censored (95% CI)**",
+    label = list(age_group ~ "Age group")
   )
 
 #----pcr-corrected 
@@ -1029,7 +1038,8 @@ tbl8_age_recrud <- survfit2(
 ) |> 
   tbl_survfit(
     times = 42,
-    label_header = "**Indeterminate/Missing PCR as recrudescence (95% CI)**"
+    label_header = "**Indeterminate/Missing PCR as recrudescence (95% CI)**",
+    label = list(age_group ~ "Age group")
   )
 
 sensitivity_by_arm <- tbl_merge(list(tbl2_arm_corrected, tbl5_arm_cens,tbl6_arm_recrud))
