@@ -365,16 +365,16 @@ ph_table <- ph_cox_multi$table |>
       Characteristic,
       treatment_arm = "Treatment arm",
       age = "Age",
-      log_parasitaemia = "Baseline parasitaemia",
+      baseline_parasitaemia = "Baseline parasitaemia",
       baseline_haemoglobin = "Baseline haemoglobin",
       site = "Study site",
       GLOBAL = "Global test"
-    ),
-    `PH assumption` = if_else(
-      `p-value` < 0.05,
-      "Violated",
-      "Satisfied"
-    )
+    ) #,
+    # `PH assumption` = if_else(
+    #   `p-value` < 0.05,
+    #   "Violated",
+    #   "Satisfied"
+    # )
   )
 
 ph_table_gt <- ph_table |>
@@ -527,7 +527,7 @@ hr_cox_parasitaemia <- hr_cox_parasitaemia |>
   tab_header(
     title = md("**Undjusted hazard ratio estimate**")
   )
-hr_cox_arm_valid
+hr_cox_parasitaemia
 
 #----save the table
 gtsave(
@@ -540,6 +540,7 @@ hr_cox_site <- cox_site_valid |>
   tbl_regression(
     exp = TRUE,
     include = site,
+    label = list(site ~ "Site")
   ) |> 
   bold_p(t = 0.05)
 hr_cox_site
@@ -563,6 +564,7 @@ hr_cox_age <- cox_age_valid|>
   tbl_regression(
     exp = TRUE,
     include = age,
+    label = list(age ~ "Age")
   ) |> 
   bold_p(t = 0.05)
 hr_cox_age
@@ -618,7 +620,15 @@ tbl_adj_arm <- cox_multi |>
   bold_p(t = 0.05) |>
   modify_header(estimate = "**Adjusted HR**")
 
-tbl_unadj_arm <- hr_cox_arm_valid |> 
+tbl_unadj_arm <- cox_arm_valid |> 
+  tbl_regression(
+    exp = TRUE,
+    include = treatment_arm,
+    label = list(
+      treatment_arm ~ "Treatment arm"
+    )
+  ) |> 
+  bold_p(t = 0.05) |>
   modify_header(estimate = "**Unadjusted HR**")
 
 # Merge the tables
@@ -651,7 +661,15 @@ tbl_adj_para <- cox_multi |>
   bold_p(t = 0.05) |>
   modify_header(estimate = "**Adjusted HR**")
 
-tbl_unadj_para <- hr_cox_parasitaemia |> 
+tbl_unadj_para <- cox_parasitaemia |> 
+  tbl_regression(
+    exp = TRUE,
+    include = baseline_parasitaemia,
+    label = list(
+      baseline_parasitaemia ~ "Baseline parasitaemia (10-fold increase)"
+    )
+  ) |> 
+  bold_p(t = 0.05) |>
   modify_header(estimate = "**Unadjusted HR**")
 
 # Merge the tables
@@ -677,12 +695,23 @@ gtsave(
 tbl_adj_site <- cox_multi |> 
   tbl_regression(
     exp = TRUE,
-    include = site
+    include = site,
+    label = list(
+      site ~ "Site"
+    )
   ) |> 
   bold_p(t = 0.05) |> 
   modify_header(estimate = "**Unadjusted HR**")
 
-tbl_unadj_site <- hr_cox_site |> 
+tbl_unadj_site <- cox_site_valid |> 
+  tbl_regression(
+    exp = TRUE,
+    include = site,
+    label = list(
+      site ~ "Site"
+    )
+  ) |> 
+  bold_p(t = 0.05) |> 
   modify_header(estimate = "**Unadjusted HR**")
 
 # Merge the tables
@@ -797,7 +826,7 @@ cox_multi_tv_linear <- coxph(
   Surv(time_to_recurrence, recurrence_event) ~
     arm_AP +
     age +
-    log_parasitaemia +
+    baseline_parasitaemia +
     baseline_haemoglobin +
     site +
     tt(arm_AP),
