@@ -16,6 +16,7 @@ al28_population |>
     n = n_distinct(participant_id)
   )
 
+
 #----------------------AL day 28 LCF--------------------------------------------
 al28_lcf <- bind_rows(
   
@@ -101,7 +102,7 @@ al28_lpf_data |>
   ) |>
   print(n = Inf)
 
-#---------------- Day 28 AL LFP participants-----------------------------
+#---------------- Day 28 AL LPF participants-----------------------------
 al28_lpf <- al28_lpf_data |>
   filter(lpf == TRUE) |>
   distinct(
@@ -228,7 +229,7 @@ lcf_data |>
   ) |>
   filter(
     analysis_day >= 21,
-    analysis_day <= 35
+    analysis_day <= 42
   ) |>
   select(
     participant_id, 
@@ -283,7 +284,7 @@ lcf_data |>
   ) |>
   print(n = Inf)
 
-#---------Participants among the 20 who do not appear in lcf_data
+#---------Participants among the unaccounted who do not appear in lcf_data
 al28_no_lcf_records <- al28_unaccounted |>
   anti_join(
     lcf_data |>
@@ -432,6 +433,7 @@ al28_outcome |>
     not_evaluable = sum(outcome == "Indeterminate")
   )
 
+
 #=====================PCR-uncorrected AL Day-28 outcomes===========================
 al28_evaluable <- al28_outcome |>
   ungroup() |> 
@@ -446,12 +448,6 @@ al28_evaluable |>
   )
 
 #-------------------AL day 28 uncorrected outcomes with 95% CI-----------------
-
-al28_uncorrected_summary <- tibble(
-  outcome = c("ETF", "LCF", "LPF", "ACPR"),
-  n = c(0, 14, 9, 129),
-  total = 152
-)
 
 # Function for exact binomial confidence interval
 exact_ci <- function(x,n){
@@ -468,14 +464,38 @@ exact_ci <- function(x,n){
   )
 }
 
-al28_uncorrected_summary <- al28_uncorrected_summary |> 
+#-----------------Function for efficacy outcome summaries----------------------
+
+efficacy_summary <- function(data, outcome_var) {
+  
+  summary <- data |>
+    transmute(
+      outcome = factor(
+        {{ outcome_var }},
+        levels = c("ETF", "LCF", "LPF", "ACPR")
+      )
+    ) |>
+    count(outcome, .drop = FALSE) |>
+    mutate(
+      total = sum(n)
+    )
+  
   bind_cols(
+    summary,
     purrr::map2_dfr(
-      al28_uncorrected_summary$n,
-      al28_uncorrected_summary$total,
+      summary$n,
+      summary$total,
       exact_ci
     )
   )
+}
+
+#-------------calculate the outcomes
+al28_uncorrected_summary <- efficacy_summary(
+  al28_evaluable,
+  outcome
+)
+
 al28_uncorrected_summary
 
 
@@ -687,6 +707,10 @@ al28_corrected <- al28_outcome |>
       # ETF would remain failure
       outcome == "ETF" ~ "ETF",
       
+      # LCF before Day 7 remains treatment failure
+      outcome == "LCF" &
+        pcr_required == FALSE ~ "LCF",
+      
       # Recrudescence remains the same failure type
       outcome %in% c("LCF", "LPF") &
         pcr_conclusion_who == "Recrudescence OMS" ~ outcome,
@@ -700,6 +724,10 @@ al28_corrected <- al28_outcome |>
       outcome %in% c("LCF", "LPF") &
         pcr_conclusion_who == "Indeterminate" ~
         "PCR indeterminate",
+      
+      # Missing PCR excluded
+      outcome %in% c("LCF", "LPF") &
+        is.na(pcr_conclusion_who) ~ "PCR NA",
       
       # Already not evaluable in uncorrected analysis
       outcome == "Indeterminate" ~
@@ -746,20 +774,10 @@ al28_corrected_population|>
   )
 
 #-------------------AL day 28 corrected outcomes with 95% CI--------------------
-al28_corrected_summary <- tibble(
-  outcome = c("ETF", "LCF", "LPF", "ACPR"),
-  n = c(0, 2, 1, 129),
-  total = 132
+al28_corrected_summary <- efficacy_summary(
+  al28_corrected_population,
+  corrected_outcome
 )
-
-al28_corrected_summary <- al28_corrected_summary |>
-  bind_cols(
-    purrr::map2_dfr(
-      al28_corrected_summary$n,
-      al28_corrected_summary$total,
-      exact_ci
-    )
-  )
 
 al28_corrected_summary
 
@@ -818,14 +836,22 @@ al28_outcome_gt <- al28_outcome_table |>
       "ACPR" = "Adequate clinical and parasitological response (ACPR)"
     )
   ) |>
-  gt::gt() |>
+  gt() |>
   gt::cols_label(
     outcome = "Treatment outcome",
+    
     uncorrected_result = gt::md(
-      "**PCR-uncorrected**  \nN = 152"
+      paste0(
+        "**PCR-uncorrected**  \nN = ",
+        sum(al28_uncorrected_summary$n)
+      )
     ),
+    
     corrected_result = gt::md(
-      "**PCR-corrected**  \nN = 132"
+      paste0(
+        "**PCR-corrected**  \nN = ",
+        sum(al28_corrected_summary$n)
+      )
     )
   ) |>
   gt::tab_header(
@@ -910,18 +936,10 @@ ap42_failures <- ap42_outcome |>
 nrow(ap42_failures)
 
 #-------------------AP day 42 uncorrected outcomes with 95% CI------------------
-ap42_uncorrected_summary <- tibble(
-  outcome = c("ETF", "LCF", "LPF", "ACPR"),
-  n = c(0, 10, 10, 129),
-  total = 149
-) |>
-  bind_cols(
-    purrr::map2_dfr(
-      c(0, 10, 10, 129),
-      rep(149, 4),
-      exact_ci
-    )
-  )
+ap42_uncorrected_summary <- efficacy_summary(
+  ap42_evaluable,
+  outcome
+) 
 
 ap42_uncorrected_summary
 
@@ -1038,20 +1056,10 @@ ap42_corrected_population |>
 
 #-------------------AP day 42 corrected outcomes with 95% CI--------------------
 
-ap42_corrected_summary <- tibble(
-  outcome = c("ETF", "LCF", "LPF", "ACPR"),
-  n = c(0, 1, 2, 129),
-  total = 132
+ap42_corrected_summary <- efficacy_summary(
+  ap42_corrected_population,
+  corrected_outcome
 )
-
-ap42_corrected_summary <- ap42_corrected_summary |>
-  bind_cols(
-    purrr::map2_dfr(
-      ap42_corrected_summary$n,
-      ap42_corrected_summary$total,
-      exact_ci
-    )
-  )
 
 ap42_corrected_summary
 
@@ -1115,11 +1123,19 @@ ap42_outcome_gt <- ap42_outcome_table |>
   gt::gt() |>
   gt::cols_label(
     outcome = "Treatment outcome",
+    
     uncorrected_result = gt::md(
-      "**PCR-uncorrected**  \nN = 149"
+      paste0(
+        "**PCR-uncorrected**  \nN = ",
+        sum(ap42_uncorrected_summary$n)
+      )
     ),
+    
     corrected_result = gt::md(
-      "**PCR-corrected**  \nN = 132"
+      paste0(
+        "**PCR-corrected**  \nN = ",
+        sum(ap42_corrected_summary$n)
+      )
     )
   ) |>
   gt::tab_header(
@@ -1140,3 +1156,133 @@ ap42_outcome_gt
 gt::gtsave(
   ap42_outcome_gt, "figures/AP42_efficacy_outcomes.png"
 )
+
+
+#-----------------Excluded from final efficacy endpionts------------------------
+# AL Day 28 uncorrected
+al28_outcome |>
+  count(outcome)
+
+# AL Day 28 corrected
+al28_corrected |>
+  count(corrected_outcome)
+
+# AP Day 42 uncorrected
+ap42_outcome |>
+  count(outcome)
+
+# AP Day 42 corrected
+ap42_corrected |>
+  count(corrected_outcome)
+
+
+
+
+
+#check how with followup ending before day 28 from al28 indeterminate outcome
+al28_outcome |>
+  filter(outcome == "Indeterminate") |>
+  left_join(
+    smart_analysis_final |>
+      ungroup() |>
+      group_by(participant_id) |>
+      summarise(
+        last_day = max(readr::parse_number(study_day), na.rm = TRUE),
+        .groups = "drop"
+      ),
+    by = "participant_id"
+  ) |>
+  count(last_day < 28)
+
+#-----------Check 19 indeterminate AL Day-28 participants----------------------
+
+al28_indeterminate_check <- al28_outcome |>
+  filter(outcome == "Indeterminate") |>
+  left_join(
+    smart_analysis_final |>
+      ungroup() |>
+      mutate(day = readr::parse_number(study_day)) |>
+      group_by(participant_id) |>
+      summarise(
+        last_day = max(day, na.rm = TRUE),
+        
+        day28_status = case_when(
+          !any(day == 28, na.rm = TRUE) ~ "No Day 28 visit",
+          
+          any(day == 28 &
+                ((!is.na(parasite_density) & parasite_density > 0) |
+                   microscopy_positive == 1),
+              na.rm = TRUE) ~ "Positive",
+          
+          any(day == 28 &
+                ((!is.na(parasite_density) & parasite_density == 0) |
+                   microscopy_positive == 0),
+              na.rm = TRUE) ~ "Negative",
+          
+          TRUE ~ "Missing parasitaemia result"
+        ),
+        .groups = "drop"
+      ),
+    by = "participant_id"
+  )
+
+# View all 19 participants
+al28_indeterminate_check |> print(n = Inf)
+
+# Summary
+al28_indeterminate_check |>
+  count(last_day < 28, day28_status)
+
+#------inspect the negative record
+al28_indeterminate_check |>
+  filter(day28_status == "Negative") |>
+  mutate(
+    in_lcf_data = participant_id %in% lcf_data$participant_id,
+    in_al28_acpr_data = participant_id %in% al28_acpr_data$participant_id
+  ) |>
+  select(
+    participant_id,
+    in_lcf_data,
+    in_al28_acpr_data
+  )
+
+
+al28_acpr_data |>
+  filter(
+    participant_id %in%
+      al28_indeterminate_check$participant_id[
+        al28_indeterminate_check$day28_status == "Negative"
+      ]
+  ) |>
+  select(
+    participant_id,
+    analysis_day,
+    study_visit,
+    parasite_density,
+    microscopy_positive,
+    parasitaemia_absent
+  ) |>
+  print(n = Inf)
+
+
+# Check Day-28 results
+smart_analysis_final |>
+  ungroup() |>
+  filter(
+    participant_id %in% c(
+      "S24-10075-AF",
+      "S24-10074-AG",
+      "S24-10242-AG",
+      "S24-10243-AG"
+    ),
+    readr::parse_number(study_day) == 28
+  ) |>
+  select(
+    participant_id,
+    study_visit,
+    parasite_density,
+    microscopy_positive
+  ) |>
+  print(n = Inf)
+
+treatment_failure_participant
