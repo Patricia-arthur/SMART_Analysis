@@ -1547,7 +1547,7 @@ temperature_missingness
 haemoglobin_missingness <- eligible_followup |>
   filter(
     study_visit %in% c(
-      "H72", "D7", "D14", "D21",
+      "H0", "H72", "D7", "D14", "D21",
       "D28", "D35", "D42"
     )
   ) |>
