@@ -356,7 +356,7 @@ gt:: gtsave(
   "figures/baseline_charac_site_arm.png"
 )
 
-#=================== DESCRIPTIVE CURVES=================================
+#========================= DESCRIPTIVE CURVES===================================
 #--------------descriptive table for temperature------------
 temperature_summary <- smart_analysis_final |> 
   ungroup() |> 
@@ -462,19 +462,6 @@ ggsave(
   dpi = 300
 )
 
-#--------Interpretation of the temperature curve--------------------------------
-# Mean temperature declined rapidly in both treatment arms during the early 
-# follow-up period. At H0, participants in both the artemether-lumefantrine (AL) 
-# and artesunate-pyronaridine (AP) arms had the highest mean temperatures, 
-# approximately 37.3°C. Mean temperature decreased substantially by H8 and reached 
-# approximately 36.5°C by H24. Thereafter, temperatures remained relatively stable 
-# within the normal range throughout follow-up to Day 42. The trajectories for AL 
-# and AP were very similar during the first 72 hours, with only small differences
-# observed at later follow-up visits. Overall, the descriptive pattern suggests 
-# rapid resolution of elevated temperature following treatment in both groups, 
-# with no marked difference in temperature trajectory between the two treatment arms.
-
-
 #--------Descriptive table for haemoglobin--------------------------------------
 haemoglobin_summary <- smart_analysis_final |>
   ungroup() |>
@@ -527,7 +514,7 @@ smart_analysis_final |>
 
 #===================HAEMOGLOBIN CURVE AT SPECIFIC VISITS========================
 hb_visits  <- c(
-  "H0","H72","D7","D14","D28","D42"
+  "H0","H72","D7","D14","D21","D28", "D35", "D42"
 )
 
 haemoglobin_curve <- smart_analysis_final |> 
@@ -587,18 +574,6 @@ ggsave(
   dpi = 300
 )
 
-#-----------Interpretation of the HAEMOGLOBIN curve-----------------------------
-# Mean haemoglobin concentration followed a similar pattern in both treatment arms
-# over the follow-up period. In both the artemether-lumefantrine (AL) and 
-# artesunate-pyronaridine (AP) groups, mean haemoglobin decreased slightly from
-# baseline (H0) to H72. This was followed by a gradual increase from Day 7 through
-# Day 28, with mean haemoglobin concentrations rising above baseline levels in both
-# treatment arms. By Day 42, haemoglobin remained higher than at baseline, although
-# a small decline from the Day 28 level was observed in both groups. The AL and AP
-# trajectories were broadly similar throughout follow-up, with AP showing slightly 
-# higher mean haemoglobin concentrations at H0, Day 28, and Day 42. The 
-# descriptive pattern indicates an initial decline in haemoglobin during the early 
-# post-treatment period followed by progressive recovery over subsequent follow-up.
 
 #--------Descriptive table for biochemistry-------------------------------------
 # check visits where data exists
@@ -772,32 +747,3 @@ ggsave(
   height = 9,
   dpi = 300
 )
-
-#---------------------Interpretation of the BIOCHEMISTRY curves-----------------
-# Biochemical parameters showed broadly similar temporal patterns between the 
-# artemether-lumefantrine (AL) and artesunate-pyronaridine (AP) treatment arms, 
-# although some differences were observed for individual markers. Median albumin
-# initially declined slightly by H72 before increasing during follow-up in both 
-# treatment groups. Alkaline phosphatase (ALP) generally increased over time, with
-# the largest values observed at Day 42, particularly in the AP arm.
-# 
-# Alanine aminotransferase (ALT) and aspartate aminotransferase (AST) showed some 
-# fluctuations over follow-up rather than a consistent increasing or decreasing pattern.
-# ALT values were generally higher in the AP arm at several visits, while AST 
-# trajectories were broadly similar between the two groups.
-# 
-# Both total and direct bilirubin declined markedly from baseline during the early
-# follow-up period, reaching their lowest levels around Days 7–14 before showing a 
-# modest increase towards Day 42. This declining pattern was observed in both treatment
-# arms. Gamma-glutamyl transferase (GGT) remained relatively stable over follow-up, 
-# although median values were consistently somewhat higher in the AP arm than in the 
-# AL arm.
-# 
-# Total protein showed relatively small fluctuations from H0 through Day 28, 
-# followed by a noticeable decline at Day 42 in both treatment groups. The 
-# biochemical trajectories were generally comparable between AL and AP, with no 
-# obvious sustained divergence between the treatment arms based on the descriptive
-# curves alone. These findings should be interpreted cautiously because biochemical
-# measurements were not available for all participants at every scheduled visit.
-
-
