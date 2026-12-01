@@ -410,10 +410,52 @@ ggsave(
 
 #====================== PARASITE CLEARANCE CURVE OVER 42 DAYS===================
 
-parasite_42_visits <- c(
-  "H0", "H24", "H48", "H72",
-  "D7", "D14", "D21", "D28", "D35", "D42"
-)
+# parasite_42_visits <- c(
+#   "H0", "H24", "H48", "H72",
+#   "D7", "D14", "D21", "D28", "D35", "D42"
+# )
+# 
+# parasite_42_data <- smart_analysis_final |>
+#   ungroup() |>
+#   semi_join(
+#     eligible_participants,
+#     by = "participant_id"
+#   ) |>
+#   filter(
+#     study_visit %in% parasite_42_visits
+#   ) |>
+#   mutate(
+#     followup_day = case_when(
+#       study_visit == "H0"  ~ 0,
+#       study_visit == "H24" ~ 1,
+#       study_visit == "H48" ~ 2,
+#       study_visit == "H72" ~ 3,
+#       study_visit == "D7"  ~ 7,
+#       study_visit == "D14" ~ 14,
+#       study_visit == "D21" ~ 21,
+#       study_visit == "D28" ~ 28,
+#       study_visit == "D35" ~ 35,
+#       study_visit == "D42" ~ 42
+#     )
+#   )
+# 
+# parasite_42_summary <- parasite_42_data |>
+#   filter(
+#     !is.na(microscopy_positive)
+#   ) |>
+#   group_by(
+#     treatment_arm,
+#     followup_day
+#   ) |>
+#   summarise(
+#     n_observed = n(),
+#     n_positive = sum(microscopy_positive == 1),
+#     percent_positive = 100 * n_positive / n_observed,
+#     .groups = "drop"
+#   )
+# 
+# parasite_42_summary |> print(n=Inf)
+
 
 parasite_42_data <- smart_analysis_final |>
   ungroup() |>
@@ -421,27 +463,36 @@ parasite_42_data <- smart_analysis_final |>
     eligible_participants,
     by = "participant_id"
   ) |>
-  filter(
-    study_visit %in% parasite_42_visits
-  ) |>
   mutate(
+    actual_day = readr::parse_number(
+      as.character(study_day)
+    ),
+    
     followup_day = case_when(
       study_visit == "H0"  ~ 0,
       study_visit == "H24" ~ 1,
       study_visit == "H48" ~ 2,
       study_visit == "H72" ~ 3,
-      study_visit == "D7"  ~ 7,
-      study_visit == "D14" ~ 14,
-      study_visit == "D21" ~ 21,
-      study_visit == "D28" ~ 28,
-      study_visit == "D35" ~ 35,
-      study_visit == "D42" ~ 42
+      between(actual_day, 4, 42) ~ actual_day,
+      TRUE ~ NA_real_
     )
+  ) |>
+  filter(
+    !is.na(followup_day),
+    !is.na(microscopy_positive)
   )
 
+#-------------------Summary----------------------------
+
 parasite_42_summary <- parasite_42_data |>
-  filter(
-    !is.na(microscopy_positive)
+  group_by(
+    participant_id,
+    treatment_arm,
+    followup_day
+  ) |>
+  summarise(
+    positive = any(microscopy_positive == 1),
+    .groups = "drop"
   ) |>
   group_by(
     treatment_arm,
@@ -449,18 +500,63 @@ parasite_42_summary <- parasite_42_data |>
   ) |>
   summarise(
     n_observed = n(),
-    n_positive = sum(microscopy_positive == 1),
+    n_positive = sum(positive),
     percent_positive = 100 * n_positive / n_observed,
     .groups = "drop"
   )
 
-parasite_42_summary
+parasite_42_summary |> print(n = Inf)
+
+
+#-------------Group visits into follow-up intervals---------------
+
+parasite_42_summary <- parasite_42_data |>
+  mutate(
+    followup_period = case_when(
+      followup_day == 0 ~ 0,
+      followup_day == 1 ~ 1,
+      followup_day == 2 ~ 2,
+      followup_day == 3 ~ 3,
+      between(followup_day, 4, 7) ~ 7,
+      between(followup_day, 8, 14) ~ 14,
+      between(followup_day, 15, 21) ~ 21,
+      between(followup_day, 22, 28) ~ 28,
+      between(followup_day, 29, 35) ~ 35,
+      between(followup_day, 36, 42) ~ 42,
+      TRUE ~ NA_real_
+    )
+  ) |>
+  filter(
+    !is.na(followup_period),
+    !is.na(microscopy_positive)
+  ) |>
+  group_by(
+    participant_id,
+    treatment_arm,
+    followup_period
+  ) |>
+  summarise(
+    positive = any(microscopy_positive == 1),
+    .groups = "drop"
+  ) |>
+  group_by(
+    treatment_arm,
+    followup_period
+  ) |>
+  summarise(
+    n_observed = n(),
+    n_positive = sum(positive),
+    percent_positive = 100 * n_positive / n_observed,
+    .groups = "drop"
+  )
+
+parasite_42_summary |> print(n = Inf)
 
 #-------plot the clearance curve over 42 days
 parasite_42_plot <- parasite_42_summary |>
   ggplot(
     aes(
-      x = followup_day,
+      x = followup_period,
       y = percent_positive,
       colour = treatment_arm,
       group = treatment_arm
@@ -520,6 +616,8 @@ km_clearance_fit <- survfit2(
 
 km_clearance_fit
 
+summary(km_clearance_fit)
+
 #--------------------------------Log-rank test----------------------------------
 pclearance_logrank <- survdiff(
   Surv(time_to_clearance, clearance_event_num) ~ treatment_arm, 
@@ -527,6 +625,7 @@ pclearance_logrank <- survdiff(
 )
 
 pclearance_logrank
+
 
 #---------pvalue
 pclearance_pvalue <- pchisq(
@@ -539,6 +638,42 @@ pclearance_pvalue
 plogrank_label <- paste0(
   "Log-rank test: \u03C7\u00B2 = ", round(pclearance_logrank$chisq, 2),
   ", p = ", format.pval(pclearance_pvalue, digits = 2, eps = 0.001)
+)
+
+
+#--------------------------Table of parasite clearance--------------------------
+
+tbl_pclearance <- km_clearance_fit |> 
+  tbl_survfit(
+    times = c(8, 24, 36, 48),
+    type = "risk",
+    estimate_fun = purrr::partial(style_percent, digits = 1, suffix = "%"),
+    label_header = "**{time} hours**",
+    label = list(treatment_arm ~ "Treatment arm")
+  ) 
+
+tbl_median_pclearance <- km_clearance_fit |> 
+  tbl_survfit(
+    probs = 0.5,
+    label_header = "**Median clearance (95% CI)**",
+    label = list(treatment_arm ~ "Treatment arm")
+  )
+
+pclearance_estimates <- tbl_merge(
+  list(tbl_pclearance, tbl_median_pclearance)
+)
+
+pclearance_estimates <-pclearance_estimates |> 
+  as_gt() |> 
+  tab_header(
+    title = md("**Parasite clearance estimates by treatment arm**")
+  )
+pclearance_estimates
+
+#------------Save merged tables  
+gt::gtsave(
+  pclearance_estimates,
+  filename = "figures/km_pclearance_estimates_by_arm.png"
 )
 
 #---------------------KM parasite clearance plot--------------------------------
