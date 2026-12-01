@@ -296,10 +296,7 @@ ggsave(
 
 #==================== H72 SURVIVAL ESTIMATES (still febrile) ===================
 # H72 febrile estimate
-tbl1_febrile <- survfit2(
-  Surv(fever_time, fever_event) ~ treatment_arm,
-  data = fever_clearance
-) |> 
+tbl1_febrile <- fever_km |> 
   tbl_survfit(
     times = 72,
     label_header = "**Febrile at 72 hours (95%CI)**",
@@ -307,10 +304,7 @@ tbl1_febrile <- survfit2(
   )
 
 #median survival
-tbl2_median <- survfit2(
-  Surv(fever_time, fever_event) ~ treatment_arm,
-  data = fever_clearance
-) |> 
+tbl2_median <- fever_km |> 
   tbl_survfit(
     probs = 0.5,
     label_header = "**Median time to resolution (95%CI)**",
