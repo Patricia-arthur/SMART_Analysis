@@ -1,4 +1,4 @@
-source("10_recurrent_parasitaemia_KM.R")
+source("10b_recurrent_parasitaemia_KM.R")
 
 #===================== COX REGRESSION ANALYSIS =================================
 
