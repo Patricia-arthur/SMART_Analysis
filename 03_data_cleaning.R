@@ -1680,8 +1680,8 @@ missingness_by_visit <- bind_rows(
   haemoglobin_missingness |>
     mutate(variable = "Haemoglobin"),
   
-  drug_given_missingness |>
-    mutate(variable = "Study drug given"),
+  # drug_given_missingness |>
+  #   mutate(variable = "Study drug given"),
   
   drug_dose_missingness |>
     mutate(variable = "Drug dose")
