@@ -1,14 +1,14 @@
 #============================EXPLORATORY DATA ANALYSIS==========================
 source("04_analysis_data.R")
-library(gtsummary)
-library(gt)
-library(webshot2)
 
 #==============================BASELINE DATASET=================================
 
 baseline_data <- smart_analysis_final |>
   ungroup()|> 
-  filter(study_visit == "H0") |>
+  filter(
+    study_visit == "H0",
+    (!is.na(parasite_density) & parasite_density > 0)
+  ) |>
   select(
     participant_id,
     screening_id,
@@ -210,13 +210,14 @@ baseline_data |>
     n_positive = sum(baseline_parasitaemia > 0, na.rm = TRUE)
   )
 
-baseline_zero_parasitaemia <- baseline_data |>
+baseline_zero_parasitaemia <- smart_analysis_final |>
   filter(
-    baseline_parasitaemia == 0
+    study_visit == "H0",
+    parasite_density == 0
   ) |>
   select(
     participant_id,
-    baseline_parasitaemia
+    parasite_density
   )
 write_csv(baseline_zero_parasitaemia, "Discrepancy data/H0_parasitaemia.csv")
 
@@ -228,7 +229,7 @@ baseline_missing_parasitaemia <- baseline_data |>
     participant_id,
     baseline_parasitaemia
   )
-write_csv(baseline_missing_parasitaemia, "Discrepancy data/missing_baseline_parasitaemia.csv")
+#write_csv(baseline_missing_parasitaemia, "Discrepancy data/missing_baseline_parasitaemia.csv")
 
 #=================2. BASELINE CHARACTERISTICS BY SITE===========================
 table1_site <- baseline_data |> 
@@ -357,9 +358,26 @@ gt:: gtsave(
 )
 
 #========================= DESCRIPTIVE CURVES===================================
+# Identify participants with valid baseline parasitaemia
+valid_baseline_participants <- smart_analysis_final |>
+  filter(
+    study_visit == "H0",
+    !is.na(parasite_density),
+    parasite_density > 0
+  ) |>
+  distinct(participant_id)
+
+# Check the number of participants
+nrow(valid_baseline_participants)
+
+
 #--------------descriptive table for temperature------------
 temperature_summary <- smart_analysis_final |> 
   ungroup() |> 
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   group_by(
     treatment_arm,
     study_day,
@@ -405,6 +423,10 @@ scheduled_visits <- c(
 )
 
 temperature_curve <- smart_analysis_final |> 
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   ungroup() |> 
   filter(
     study_visit %in% scheduled_visits
@@ -462,9 +484,90 @@ ggsave(
   dpi = 300
 )
 
+#========================= RAW TEMPERATURE DISTRIBUTION ========================
+#---------------------------Plotting raw temperature measurements---------------
+
+temperature_raw <- smart_analysis_final |> 
+  ungroup() |> 
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id",
+  ) |> 
+  filter(
+    study_visit %in% scheduled_visits,
+    !is.na(temperature)
+  ) |> 
+  mutate(
+    study_visit = factor(
+      study_visit,
+      levels = scheduled_visits
+    )
+  )
+
+#--------------plot the raw temperature distribution--------------
+temperature_raw_plot <- ggplot(
+  temperature_raw,
+  aes(
+    x = study_visit,
+    y = temperature,
+    fill = treatment_arm
+  )
+)+
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    outlier.shape = NA,
+    alpha = 0.6,
+    width = 0.65
+  )+
+  geom_point(
+    aes(colour = treatment_arm),
+    position = position_jitterdodge(
+      jitter.width = 0.12,
+      dodge.width = 0.8
+    ),
+    alpha = 0.6,
+    size = 1,
+    shape = 16
+  )+
+  geom_hline(
+    yintercept = 37.5,
+    linetype = "dashed"
+  )+
+  labs(
+    title = "Distribution of temperature measurement by treatment arm",
+    x = "Study visit",
+    y = "Temperature (°C)",
+    fill = "Treatment arm",
+    colour = " Treatment arm"
+  )+
+  guides(colour = "none") +
+  theme_minimal()+
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  )
+  
+temperature_raw_plot
+
+#---------save
+ggsave(
+  "figures/temperature_raw_plot.png",
+  plot = temperature_raw_plot,
+  width = 12,
+  height = 7,
+  dpi = 300
+)
+
+
 #--------Descriptive table for haemoglobin--------------------------------------
 haemoglobin_summary <- smart_analysis_final |>
   ungroup() |>
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   filter(study_visit %in% scheduled_visits) |>
   group_by(
     treatment_arm,
@@ -519,6 +622,10 @@ hb_visits  <- c(
 
 haemoglobin_curve <- smart_analysis_final |> 
   ungroup() |> 
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   filter(
     study_visit %in% hb_visits
   ) |> 
@@ -574,12 +681,86 @@ ggsave(
   dpi = 300
 )
 
+#================RAW HAEMOGLOBIN DISTRIBUTION==========================
+
+haemoglobin_raw <- smart_analysis_final |>
+  ungroup() |>
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
+  filter(
+    study_visit %in% hb_visits,
+    !is.na(haemoglobin)
+  ) |>
+  mutate(
+    study_visit = factor(
+      study_visit,
+      levels = hb_visits
+    )
+  )
+
+#----------------------Plot haemoglobin distribution------------------
+
+haemoglobin_raw_plot <- ggplot(
+  haemoglobin_raw,
+  aes(
+    x = study_visit,
+    y = haemoglobin,
+    fill = treatment_arm
+  )
+) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    outlier.shape = NA,
+    alpha = 0.6,
+    width = 0.65
+  ) +
+  geom_point(
+    aes(colour = treatment_arm),
+    position = position_jitterdodge(
+      jitter.width = 0.12,
+      dodge.width = 0.8
+    ),
+    alpha = 0.6,
+    size = 1,
+    shape = 16
+  ) +
+  labs(
+    title = "Distribution of haemoglobin measurements by treatment arm",
+    x = "Study visit",
+    y = "Haemoglobin (g/dL)",
+    fill = "Treatment arm",
+    colour = "Treatment arm"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    )
+  )
+
+haemoglobin_raw_plot
+
+#-----------save
+ggsave(
+  "figures/haemoglobin_raw_plot.png",
+  plot = haemoglobin_raw_plot,
+  width = 10,
+  height = 7,
+  dpi = 300
+)
 
 #--------Descriptive table for biochemistry-------------------------------------
 # check visits where data exists
 
 biochemistry_availability <- smart_analysis_final |>
   ungroup() |>
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   filter(study_visit %in% scheduled_visits) |>
   select(
     treatment_arm,
@@ -626,7 +807,7 @@ biochemistry_availability |>
   print(n = Inf) |> 
   distinct(study_visit)
 
-#===================HAEMOGLOBIN CURVE AT SPECIFIC VISITS========================
+#===================BIOCHEMISTRY CURVE AT SPECIFIC VISITS========================
 biochem_visits <- c(
   "H0", "H72", "D7", "D14", "D28", "D42"
 )
@@ -634,6 +815,10 @@ biochem_visits <- c(
 # Put all biochemical markers into one long dataset
 biochemistry_long <- smart_analysis_final |>
   ungroup() |>
+  semi_join(
+    valid_baseline_participants,
+    by = "participant_id"
+  ) |>
   filter(
     study_visit %in% biochem_visits
   ) |>
