@@ -6,6 +6,9 @@ library(survival)
 library(survminer)
 library(janitor)
 library(naniar)
+library(gtsummary)
+library(gt)
+library(webshot2)
 
 #------------------STUDY DATASET-----------------------------------------------------#
 
@@ -1865,7 +1868,20 @@ SMART_microscopy |>
       na.rm = TRUE
     )
   )
- 
+SMART_microscopy |>
+  filter(
+    microscopy_visit == "H0",
+    final_parasitemia_over_all_readings_in_parasites_m_l < 0,
+  ) |>
+  select(
+    participant_id,
+    microscopy_visit,
+    final_parasitemia_over_all_readings_in_parasites_m_l
+  ) |> 
+  print(n = Inf)
+
+SMART_microscopy |> 
+  filter(participant_id == "S24-10224-AF")
 
 #---------------------Microscopy discrepancy data-------------------------------
 Microscopy_with_discrepancy <- microscopy_data |>
