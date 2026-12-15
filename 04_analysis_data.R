@@ -2914,6 +2914,94 @@ SMART_analysis |>
   )
 
 
+#-------------------Missing Parasite density at various study visits------------
+parasite_density_missingness <- smart_analysis_final |>
+  group_by(study_visit) |>
+  summarise(
+    total_participants = n_distinct(participant_id),
+    missing_parasite_density = n_distinct(
+      participant_id[is.na(parasite_density)]
+    ),
+    .groups = "drop"
+  ) |> 
+  arrange(
+    match(
+      study_visit,
+      c("H0","H8","H24","H36","H48","H60","H72","D2","D5","D7","D9","D10","D14",
+      "D15","D18","D21","D25","D27","D28", "D31","D35","D37","D39","D42")
+    )
+  )
+
+parasite_density_missingness |>
+  print(n = Inf)
+
+parasite_density_missingness |> 
+  gt() |> 
+  cols_label(
+    study_visit = "Study visit",
+    total_participants = "Total participants",
+    missing_parasite_density = "Missing parasite density"
+  ) #|> 
+  # tab_header(
+  #   title = md("**Missing parasite density**")
+  # )
+
+#---------------treatment failure with no PCR correction------------------------
+tf_no_pcr <-  treatment_failure_participant |>
+  summarise(
+    n_participants = n_distinct(participant_id),
+    missing_parasite_density = n_distinct(participant_id[is.na(parasite_density)]),
+    missing_pcr_correction = n_distinct(participant_id[is.na(pcr_conclusion_who)]),
+    available_parasite_no_pcr = n_distinct(participant_id[!is.na(parasite_density) & is.na(pcr_conclusion_who)]),
+    missing_parasite_pcr = n_distinct(participant_id[is.na(parasite_density) & is.na(pcr_conclusion_who)]),
+    available_pcr_no_parasite = n_distinct(participant_id[is.na(parasite_density) & !is.na(pcr_conclusion_who)]),
+  )
+tf_no_pcr
+
+
+#---------------Biochemistry missingness across study visits--------------------
+parasite_biochemistry_markers <- smart_analysis_final |>
+  filter(
+    study_visit %in% c("H0", "H72", "D7","D14","D28","D42")
+  ) |> 
+  group_by(study_visit) |>
+  summarise(
+    total_participants = n_distinct(participant_id),
+    missing_albumin = n_distinct(participant_id[is.na(albumin)]),
+    missing_alp = n_distinct(participant_id[is.na(alp)]),
+    missing_alt = n_distinct(participant_id[is.na(alt)]),
+    missing_ast = n_distinct(participant_id[is.na(ast)]),
+    missing_ggt = n_distinct(participant_id[is.na(ggt)]),
+    missing_direct_bilirubin = n_distinct(participant_id[is.na(direct_bilirubin)]),
+    missing_total_bilirubin = n_distinct(participant_id[is.na(total_bilirubin)]),
+    missing_total_protein = n_distinct(participant_id[is.na(total_protein)]),
+    .groups = "drop"
+  ) |> 
+  arrange(
+    match(
+      study_visit,
+      c("H0", "H72", "D7","D14","D28","D42")
+    )
+  )
+
+H0_parasite_density <- smart_analysis_final |> 
+  ungroup() |> 
+  filter( study_visit == "H0") |> 
+  summarise(
+    total_participants = n_distinct(participant_id),
+    valid_parasite_density = n_distinct(participant_id[!is.na(parasite_density) & parasite_density > 0]),
+    zero_parasite_density = n_distinct(participant_id[!is.na(parasite_density) & parasite_density == 0]),
+    missing_parasite_density = n_distinct(participant_id[is.na(parasite_density)])
+  )
+H0_parasite_density
+
+pk_count <- SMART_pk|> 
+  group_by(pk_day) |> 
+  summarise(
+    total_participants = n_distinct(participant_id)
+  )
+pk_count
+
 #====================ORDER FOLLOW-UP VISITS IN ANALYSIS DATASET=================
 
 # smart_analysis_final <- smart_analysis_final |>
